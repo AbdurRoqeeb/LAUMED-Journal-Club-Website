@@ -1,5 +1,6 @@
 import React from 'react';
 import { ABOUT_INFO } from '../data/clubData';
+import { useBoard } from '../lib/board';
 import { RevealBlock } from '../components/RevealBlock';
 import { Target, BookOpen, Calendar, CheckCircle2, FileText } from 'lucide-react';
 
@@ -12,6 +13,7 @@ const getInitials = (name: string) =>
     .join('');
 
 export const AboutView: React.FC = () => {
+  const board = useBoard();
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Header & Intro */}
@@ -231,13 +233,17 @@ export const AboutView: React.FC = () => {
 
             <RevealBlock>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {ABOUT_INFO.executiveTeam.map((member, i) => (
+                {board.executive.map((member, i) => (
                   <div key={i} className="initial-card p-6 space-y-4 text-center">
                     <div
                       aria-hidden="true"
                       className="w-20 h-20 rounded-2xl bg-[#1e0e06] border-2 border-[#ea580c] mx-auto flex items-center justify-center text-[#fb923c] font-serif font-bold text-xl shadow-[0_0_15px_rgba(234,88,12,0.25)]"
                     >
-                      {getInitials(member.name)}
+                      {member.photoUrl ? (
+                        <img src={member.photoUrl} alt="" loading="lazy" className="h-full w-full rounded-xl object-cover" />
+                      ) : (
+                        getInitials(member.name)
+                      )}
                     </div>
 
                     <div className="space-y-1">
@@ -255,7 +261,7 @@ export const AboutView: React.FC = () => {
                     </div>
 
                     <div className="text-[10px] font-mono text-[#fed7aa] pt-2 border-t border-[#ea580c]/15">
-                      [Photo: {member.photoPlaceholder}]
+                      LAUMED Journal Club
                     </div>
                   </div>
                 ))}
@@ -338,7 +344,7 @@ export const AboutView: React.FC = () => {
 
             <RevealBlock>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {ABOUT_INFO.boardOfConsultants.map((consultant, i) => {
+                {board.consultants.map((consultant, i) => {
                   const nameParts = consultant.name
                     .replace(/^(Professor|Prof\.|Dr\.?)\s+/i, '')
                     .trim()
@@ -352,7 +358,11 @@ export const AboutView: React.FC = () => {
                     <div key={i} className="initial-card p-6 space-y-3">
                       <div className="flex items-start gap-4">
                         <div className="w-12 h-12 rounded-xl bg-[#1e0e06] border border-[#ea580c] text-[#fb923c] flex items-center justify-center font-bold text-sm shrink-0">
-                          {initials}
+                          {consultant.photoUrl ? (
+                            <img src={consultant.photoUrl} alt="" loading="lazy" className="h-full w-full rounded-lg object-cover" />
+                          ) : (
+                            initials
+                          )}
                         </div>
                         <div className="space-y-1">
                           <h3 className="text-base font-serif font-bold text-white">
