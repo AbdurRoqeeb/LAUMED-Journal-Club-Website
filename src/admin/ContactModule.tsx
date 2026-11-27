@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, PageHeader } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import { formatDateTime } from './util';
 
 interface Message {
@@ -16,7 +17,11 @@ interface Message {
 export default function ContactModule({ canDelete }: { canDelete: boolean }) {
   const [rows, setRows] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [onlyUnread, setOnlyUnread] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -55,7 +60,7 @@ export default function ContactModule({ canDelete }: { canDelete: boolean }) {
   };
 
   const remove = async (m: Message) => {
-    if (!window.confirm(`Permanently delete the message from ${m.name}?`)) return;
+    if (!await confirmDialog(`Permanently delete the message from ${m.name}?`)) return;
     const { error: err } = await supabase.from('contact_messages').delete().eq('id', m.id);
     if (err) setError(err.message);
     else load();

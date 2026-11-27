@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, PageHeader, inputClass } from './ui';
+import { confirmDialog, promptDialog, notify } from './dialogs';
 import { csvCell, downloadCsv, formatDateTime, naira, textCell } from './util';
 
 type OrderStatus = 'pending' | 'paid' | 'fulfilled' | 'cancelled' | 'refunded';
@@ -47,7 +48,11 @@ const tone = (s: OrderStatus) =>
 export default function OrdersModule() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [filter, setFilter] = useState<Filter>('pending');
   const [query, setQuery] = useState('');
 
@@ -101,7 +106,7 @@ export default function OrdersModule() {
     const payload: Record<string, unknown> = { status: to };
 
     if (to === 'paid') {
-      const ref = window.prompt(
+      const ref = await promptDialog(
         `Payment reference for ${o.order_ref} (e.g. transfer ID). Leave blank if none.`,
         o.payment_reference ?? ''
       );
@@ -111,14 +116,17 @@ export default function OrdersModule() {
     }
     if (
       (to === 'cancelled' || to === 'refunded') &&
-      !window.confirm(`Mark ${o.order_ref} as ${to}? Its copies go back into stock.`)
+      !await confirmDialog(`Mark ${o.order_ref} as ${to}? Its copies go back into stock.`)
     ) {
       return;
     }
 
     const { error: err } = await supabase.from('orders').update(payload).eq('id', o.id);
     if (err) setError(err.message);
-    else load();
+    else {
+      notify(`Order ${o.order_ref} marked ${to}.`);
+      load();
+    }
   };
 
   const exportOrders = () => {

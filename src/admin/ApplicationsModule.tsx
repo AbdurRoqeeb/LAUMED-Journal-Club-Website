@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, PageHeader, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 
 type AppStatus = 'pending' | 'approved' | 'rejected';
 type Filter = AppStatus | 'all';
@@ -84,7 +85,11 @@ function exportCsv(rows: Application[]) {
 export default function ApplicationsModule({ canDelete }: { canDelete: boolean }) {
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [filter, setFilter] = useState<Filter>('pending');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -140,11 +145,14 @@ export default function ApplicationsModule({ canDelete }: { canDelete: boolean }
       })
       .eq('id', row.id);
     if (err) setError(err.message);
-    else load();
+    else {
+      notify(`Application marked ${status}.`);
+      load();
+    }
   };
 
   const remove = async (row: Application) => {
-    if (!window.confirm(`Permanently delete the application from ${row.full_name}?`)) return;
+    if (!await confirmDialog(`Permanently delete the application from ${row.full_name}?`)) return;
     const { error: err } = await supabase.from('membership_applications').delete().eq('id', row.id);
     if (err) setError(err.message);
     else load();

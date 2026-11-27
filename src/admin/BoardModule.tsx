@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import ImageUpload from './ImageUpload';
 
 type Section = 'executive' | 'consultant';
@@ -54,7 +55,11 @@ const isSafeLink = (s: string) => /^(https?:\/\/\S+|\/(?!\/)\S*)$/i.test(s);
 export default function BoardModule() {
   const [rows, setRows] = useState<Member[]>([]);
   const [form, setForm] = useState<FormState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -131,11 +136,12 @@ export default function BoardModule() {
     setSaving(false);
     if (err) return setError(err.message);
     setForm(null);
+    notify('Saved.');
     load();
   };
 
   const remove = async (m: Member) => {
-    if (!window.confirm(`Remove ${m.name} from the website?`)) return;
+    if (!await confirmDialog(`Remove ${m.name} from the website?`)) return;
     const { error: err } = await supabase.from('editorial_board').delete().eq('id', m.id);
     if (err) setError(err.message);
     else load();

@@ -103,10 +103,199 @@ async function handleFile(request, env) {
   return new Response(object.body, { headers, status });
 }
 
+const MAX_PRIVATE_PDF = 40 * 1024 * 1024;
+
+const DOMAIN_TYPOS = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com',
+  'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmaill.com': 'gmail.com',
+  'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yahooo.com': 'yahoo.com',
+  'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+  'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com',
+};
+
+// Returns a message for the buyer, or null when the address looks fine
+async function checkEmail(email) {
+  const at = email.lastIndexOf('@');
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1).toLowerCase();
+  const bad = 'Please enter a valid email address';
+
+  if (!local || local.length > 64 || !/^[A-Za-z0-9._%+'-]+$/.test(local)) return bad;
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return bad;
+  if (domain.length > 253 || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) return bad;
+  if (DOMAIN_TYPOS[domain]) return `Did you mean ${local}@${DOMAIN_TYPOS[domain]}? Please check your email address.`;
+
+  // Does the domain exist and accept mail? If the lookup fails, let the order through.
+  try {
+    for (const type of ['MX', 'A']) {
+      const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${type}`, {
+        headers: { accept: 'application/dns-json' },
+      });
+      if (!res.ok) return null;
+      const dns = await res.json();
+      if (dns.Status === 3) return 'That email domain does not exist. Please check your email address.';
+      if (Array.isArray(dns.Answer) && dns.Answer.length > 0) return null;
+    }
+    return 'That email domain cannot receive mail. Please check your email address.';
+  } catch {
+    return null;
+  }
+}
+
+// The new sb_secret_ keys go on the apikey header only. Old service_role keys (eyJ...) need Authorization too.
+async function rpc(env, fn, args) {
+  const headers = { apikey: env.SUPABASE_SECRET_KEY, 'content-type': 'application/json' };
+  if (env.SUPABASE_SECRET_KEY.startsWith('eyJ')) headers.authorization = `Bearer ${env.SUPABASE_SECRET_KEY}`;
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = null;
+  }
+  return { ok: res.ok, data };
+}
+
+// Only messages we wrote ourselves are shown to buyers, never raw database errors
+const FRIENDLY = [
+  'Consent is required',
+  'This product is not available',
+  'Pre-orders have',
+  'Not enough copies',
+  'Printed copies',
+  'Quantity must',
+  'This item can only',
+];
+
+async function handleOrder(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !env.TURNSTILE_SECRET) {
+    return json({ error: 'Server is not configured' }, 500);
+  }
+  if (Number(request.headers.get('content-length') || 0) > 10000) return json({ error: 'Request too large' }, 413);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Invalid request' }, 400);
+  }
+
+  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const productId = str(body.productId, 40);
+  const name = str(body.buyerName, 120);
+  const email = str(body.email, 200);
+  const phone = str(body.phone, 30);
+  const address = str(body.deliveryAddress, 500);
+  const method = str(body.deliveryMethod, 10);
+  const qty = Number(body.quantity);
+
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return json({ error: 'Unknown product' }, 400);
+  if (name.length < 2) return json({ error: 'Please enter your full name' }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please enter a valid email address' }, 400);
+  const emailProblem = await checkEmail(email);
+  if (emailProblem) return json({ error: emailProblem }, 400);
+  if (phone.length < 7) return json({ error: 'Please enter a valid phone number' }, 400);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 20) return json({ error: 'Quantity must be between 1 and 20' }, 400);
+  if (!['pickup', 'delivery', 'digital'].includes(method)) return json({ error: 'Choose how you will receive it' }, 400);
+  if (body.consent !== true) return json({ error: 'Please accept the data consent' }, 400);
+
+  // Spam check, after validation so a typo does not use up the one-time token
+  const token = typeof body.turnstileToken === 'string' ? body.turnstileToken : '';
+  if (!token) return json({ error: 'Please complete the spam check' }, 400);
+  const form = new FormData();
+  form.append('secret', env.TURNSTILE_SECRET);
+  form.append('response', token);
+  const ip = request.headers.get('cf-connecting-ip');
+  if (ip) form.append('remoteip', ip);
+  const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+  const verdict = await verify.json().catch(() => ({}));
+  if (!verdict.success) return json({ error: 'Spam check failed. Please try again.' }, 400);
+
+  const { ok, data } = await rpc(env, 'place_order', {
+    p_product_id: productId,
+    p_buyer_name: name,
+    p_email: email,
+    p_phone: phone,
+    p_quantity: qty,
+    p_delivery_method: method,
+    p_delivery_address: address || null,
+    p_consent: true,
+  });
+  if (!ok) {
+    const msg = data && typeof data.message === 'string' ? data.message : '';
+    const known = FRIENDLY.some((m) => msg.startsWith(m));
+    return json({ error: known ? msg : 'We could not place your order. Please check the form and try again.' }, 400);
+  }
+  return json({ orderRef: data });
+}
+
+// POST form fields: ref, email. The email is kept out of the address bar on purpose.
+async function handleDownload(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ error: 'Server is not configured' }, 500);
+
+  let ref = '';
+  let email = '';
+  try {
+    const form = await request.formData();
+    ref = String(form.get('ref') || '').trim().slice(0, 30);
+    email = String(form.get('email') || '').trim().slice(0, 200);
+  } catch {
+    return json({ error: 'Invalid request' }, 400);
+  }
+  if (!ref || !email) return json({ error: 'Missing order code or email' }, 400);
+
+  const { ok, data } = await rpc(env, 'claim_download', { p_order_ref: ref, p_email: email });
+  const row = ok && Array.isArray(data) ? data[0] : null;
+  if (!row) return json({ error: 'No download is available for this order yet' }, 404);
+
+  const object = await env.PRIVATE_FILES.get(row.r2_key);
+  if (!object) return json({ error: 'The file is not available. Please contact the club.' }, 404);
+
+  const filename = String(row.filename || 'download.pdf').replace(/[^A-Za-z0-9._-]/g, '-');
+  const headers = new Headers({
+    'content-type': 'application/pdf',
+    'content-disposition': `attachment; filename="${filename}"`,
+    'content-length': String(object.size),
+    'cache-control': 'private, no-store',
+    'x-content-type-options': 'nosniff',
+  });
+  return new Response(object.body, { headers });
+}
+
+// Editors upload the paid journal here. It goes to the private bucket and is never served publicly.
+async function handleUploadPrivate(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: 'Server is not configured' }, 500);
+
+  const editor = await requireEditor(request, env);
+  if (!editor) return json({ error: 'Not allowed' }, 403);
+
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (!declared || declared > MAX_PRIVATE_PDF) return json({ error: 'The file is empty or too large (40 MB maximum)' }, 413);
+
+  const body = await request.arrayBuffer();
+  const kind = sniff(body);
+  if (!kind || kind.type !== 'application/pdf') return json({ error: 'Only PDF files are allowed here' }, 415);
+
+  const key = `journal/${crypto.randomUUID()}.pdf`;
+  await env.PRIVATE_FILES.put(key, body, { httpMetadata: { contentType: 'application/pdf' } });
+  return json({ key });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/upload') return handleUpload(request, env);
+    if (pathname === '/api/upload-private') return handleUploadPrivate(request, env);
+    if (pathname === '/api/order') return handleOrder(request, env);
+    if (pathname === '/api/download') return handleDownload(request, env);
     if (pathname.startsWith('/files/')) return handleFile(request, env);
     return env.ASSETS.fetch(request);
   },

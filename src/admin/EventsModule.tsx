@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, PageHeader, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import { formatDateTime, slugify, toIso, toLocalInput } from './util';
 import ImageUpload from './ImageUpload';
 type Status = 'draft' | 'published' | 'archived';
@@ -123,7 +124,11 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 export default function EventsModule() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -246,6 +251,7 @@ export default function EventsModule() {
       return;
     }
     setForm(null);
+    notify('Event saved.');
     load();
   };
 
@@ -257,7 +263,7 @@ export default function EventsModule() {
   };
 
   const remove = async (e: EventRow) => {
-    if (!window.confirm(`Delete "${e.title}"? This cannot be undone.`)) return;
+    if (!await confirmDialog(`Delete "${e.title}"? This cannot be undone.`)) return;
     const { error: err } = await supabase.from('events').delete().eq('id', e.id);
     if (err) setError(err.message);
     else load();

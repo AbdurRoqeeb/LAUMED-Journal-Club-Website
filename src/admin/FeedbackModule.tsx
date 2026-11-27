@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, PageHeader, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import { formatDateTime } from './util';
 
 type ReqStatus = 'new' | 'planned' | 'done' | 'declined';
@@ -62,7 +63,11 @@ export default function FeedbackModule({ isSuperAdmin }: { isSuperAdmin: boolean
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
@@ -99,7 +104,7 @@ export default function FeedbackModule({ isSuperAdmin }: { isSuperAdmin: boolean
   };
 
   const remove = async (r: Req) => {
-    if (!window.confirm(`Delete "${r.title}"?`)) return;
+    if (!await confirmDialog(`Delete "${r.title}"?`)) return;
     const { error: err } = await supabase.from('feature_requests').delete().eq('id', r.id);
     if (err) setError(err.message);
     else load();

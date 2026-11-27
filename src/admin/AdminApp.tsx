@@ -8,6 +8,7 @@ import ContactModule from './ContactModule';
 import FeedbackModule from './FeedbackModule';
 import ResourcesModule from './ResourcesModule';
 import ChangePassword from './ChangePassword';
+import { DialogHost } from './dialogs';
 import { Button, Card, PageHeader, inputClass } from './ui';
 
 type Role = 'super_admin' | 'editor' | 'moderator';
@@ -235,6 +236,7 @@ export default function AdminApp() {
         </Button>
       </aside>
 
+      <DialogHost />
       <main className="min-w-0 flex-1 p-5 md:p-10">
         <div className="mx-auto max-w-5xl">
           {import.meta.env.VITE_DEMO_MODE === 'true' && (

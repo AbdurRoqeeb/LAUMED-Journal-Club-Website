@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, PageHeader, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import { formatDateTime, naira, slugify, toIso, toLocalInput } from './util';
 
 type Format = 'printed' | 'digital';
@@ -52,7 +53,11 @@ const COLUMNS =
 export default function ProductsModule() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -146,6 +151,7 @@ export default function ProductsModule() {
       return;
     }
     setForm(null);
+    notify('Product saved.');
     load();
   };
 
@@ -159,7 +165,7 @@ export default function ProductsModule() {
   };
 
   const remove = async (p: Product) => {
-    if (!window.confirm(`Delete "${p.name}"? Products that have orders cannot be deleted.`)) return;
+    if (!await confirmDialog(`Delete "${p.name}"? Products that have orders cannot be deleted.`)) return;
     const { error: err } = await supabase.from('products').delete().eq('id', p.id);
     if (err) {
       setError(

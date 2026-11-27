@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, PageHeader, inputClass } from './ui';
+import { confirmDialog, notify } from './dialogs';
 import BoardModule from './BoardModule';
 
 type Status = 'draft' | 'published' | 'archived';
@@ -50,7 +51,11 @@ const EMPTY_RES: ResForm = {
 function Resources() {
   const [rows, setRows] = useState<Resource[]>([]);
   const [form, setForm] = useState<ResForm | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<string | null>(null);
+  const setError = (e: string | null) => {
+    setErrorState(e);
+    if (e) notify(e, 'error');
+  };
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -98,11 +103,12 @@ function Resources() {
     setSaving(false);
     if (err) return setError(err.message);
     setForm(null);
+    notify('Resource saved.');
     load();
   };
 
   const remove = async (r: Resource) => {
-    if (!window.confirm(`Delete "${r.title}"?`)) return;
+    if (!await confirmDialog(`Delete "${r.title}"?`)) return;
     const { error: err } = await supabase.from('resources').delete().eq('id', r.id);
     if (err) setError(err.message);
     else load();
