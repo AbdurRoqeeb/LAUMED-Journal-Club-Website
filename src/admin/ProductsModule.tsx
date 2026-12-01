@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, Field, PageHeader, inputClass } from './ui';
 import { confirmDialog, notify } from './dialogs';
 import { formatDateTime, naira, slugify, toIso, toLocalInput } from './util';
+import ProductFile from './ProductFile';
 
 type Format = 'printed' | 'digital';
 
@@ -353,6 +354,7 @@ export default function ProductsModule() {
                       {formatDateTime(p.available_from)} → {formatDateTime(p.available_until)}
                     </p>
                   )}
+                  {p.format === 'digital' && <ProductFile productId={p.id} />}
                   {p.requires_product_id && (
                     <p className="text-xs text-amber-300">
                       Requires a paid order of: {nameOf(p.requires_product_id) ?? 'another product'}

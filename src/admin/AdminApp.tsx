@@ -252,7 +252,7 @@ export default function AdminApp() {
           ) : current?.id === 'feedback' ? (
             <FeedbackModule isSuperAdmin={profile.role === 'super_admin'} />
           ) : current?.id === 'orders' ? (
-            <BooksModule />
+            <BooksModule isSuperAdmin={profile.role === 'super_admin'} />
           ) : current?.id === 'applications' ? (
             <ApplicationsModule canDelete={profile.role === 'super_admin'} />
           ) : (

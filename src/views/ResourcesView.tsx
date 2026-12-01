@@ -58,7 +58,7 @@ export const ResourcesView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          Replace with: {resources.map((res) => (
+          {resources.map((res) => (
             <RevealBlock key={res.id}>
               <div className="initial-card p-6 h-full flex flex-col justify-between space-y-4 group">
                 <div className="space-y-3">

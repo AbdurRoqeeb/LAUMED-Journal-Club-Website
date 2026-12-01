@@ -942,7 +942,7 @@ export const MEMBERSHIP_INFO = {
     "Step 03: Complete our baseline topic assignment and critical appraisal orientation.",
     "Step 04: Receive your official LAUMED Journal Club membership accreditation."
   ],
-  noteOnLaunchConference: "Membership forms were originally distributed physically at our 2025 Scientific Conference and Journal Launch on 27 February 2025. Registration is open online for all aspiring LAUTECH medical student researchers."
+  noteOnLaunchConference: "Online applications are not open yet. To join in the meantime, email laumedjc@gmail.com."
 };
 
 /* =========================================================================

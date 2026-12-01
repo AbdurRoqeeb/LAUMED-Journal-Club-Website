@@ -124,7 +124,7 @@ export const ContactView: React.FC = () => {
               Partner on Research & Seminars
             </h4>
             <p className="text-xs text-[#d6cebe] leading-relaxed">
-              We welcome clinical departments, research groups (such as SWEDIG), hospital resident associations, and health tech firms interested in joint clinical trials, student internships, and research grants.
+              We welcome clinical departments, research groups hospital resident associations, and health tech firms interested in joint clinical trials, student internships, and research grants.
             </p>
           </div>
         </div>
