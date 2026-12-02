@@ -331,6 +331,7 @@ async function handleAdminCreate(request, env) {
   if (!ADMIN_ROLES.includes(role)) return json({ error: 'Choose a role' }, 400);
 
   const password = tempPassword();
+  let reused = false;
   const create = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
     method: 'POST',
     headers: secretHeaders(env),
@@ -340,7 +341,17 @@ async function handleAdminCreate(request, env) {
   if (!create.ok || !created.id) {
     const note = String(created.msg || created.message || '');
     const exists = created.error_code === 'email_exists' || created.error_code === 'user_already_exists' || /already/i.test(note);
-    return json({ error: exists ? 'That email already has a login. Add its role by SQL instead.' : `Could not create the login. ${note}`.trim() }, 400);
+    if (!exists) return json({ error: `Could not create the login. ${note}`.trim() }, 400);
+    // The email already has a login (for example someone whose access was removed): give it a role again with a fresh password
+    const found = await rpc(env, 'admin_user_id_by_email', { p_email: email });
+    if (!found.ok || typeof found.data !== 'string') return json({ error: 'Could not find that login.' }, 400);
+    const already = await fetch(`${env.SUPABASE_URL}/rest/v1/admin_profiles?select=user_id&user_id=eq.${found.data}`, { headers: secretHeaders(env) });
+    const alreadyRows = already.ok ? await already.json().catch(() => []) : [];
+    if (Array.isArray(alreadyRows) && alreadyRows.length > 0) return json({ error: 'That person already has admin access.' }, 400);
+    const reset = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${found.data}`, { method: 'PUT', headers: secretHeaders(env), body: JSON.stringify({ password }) });
+    if (!reset.ok) return json({ error: 'Could not reset their password.' }, 500);
+    created.id = found.data;
+    reused = true;
   }
 
   const profile = await fetch(`${env.SUPABASE_URL}/rest/v1/admin_profiles`, {
@@ -349,10 +360,10 @@ async function handleAdminCreate(request, env) {
     body: JSON.stringify({ user_id: created.id, full_name: fullName, role }),
   });
   if (!profile.ok) {
-    await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${created.id}`, { method: 'DELETE', headers: secretHeaders(env) });
+    if (!reused) await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${created.id}`, { method: 'DELETE', headers: secretHeaders(env) });
     return json({ error: 'Could not set the role, so nothing was created.' }, 500);
   }
-  return json({ email, fullName, role, password });
+  return json({ email, fullName, role, password, existing: reused });
 }
 
 export default {

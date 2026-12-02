@@ -20,6 +20,7 @@ interface Created {
   fullName: string;
   role: Role;
   password: string;
+  existing?: boolean;
 }
 
 const ROLES: Role[] = ['editor', 'moderator', 'super_admin'];
@@ -161,7 +162,7 @@ export default function AdminAccounts({ currentUserId }: { currentUserId: string
 
       {created && (
         <div className="mb-5 space-y-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5">
-          <h3 className="font-serif text-lg font-bold text-white">Login created for {created.fullName}</h3>
+          <h3 className="font-serif text-lg font-bold text-white">{created.existing ? 'Access restored for' : 'Login created for'} {created.fullName}</h3>
           <p className="text-sm text-cream/80">
             Email: <span className="text-white">{created.email}</span> · Role: {ROLE_LABEL[created.role]}
           </p>
