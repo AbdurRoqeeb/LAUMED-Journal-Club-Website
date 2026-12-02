@@ -289,12 +289,79 @@ async function handleUploadPrivate(request, env) {
   return json({ key });
 }
 
+const ADMIN_ROLES = ['super_admin', 'editor', 'moderator'];
+
+// 14 characters with upper case, lower case and digits. Shown once to the super admin, never stored.
+function tempPassword() {
+  const pick = (set, n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => set[b % set.length]);
+  const chars = [...pick('ABCDEFGHJKLMNPQRSTUVWXYZ', 5), ...pick('abcdefghijkmnpqrstuvwxyz', 5), ...pick('23456789', 4)];
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+function secretHeaders(env) {
+  const h = { apikey: env.SUPABASE_SECRET_KEY, 'content-type': 'application/json' };
+  if (env.SUPABASE_SECRET_KEY.startsWith('eyJ')) h.authorization = `Bearer ${env.SUPABASE_SECRET_KEY}`;
+  return h;
+}
+
+// Super admins create an officer login and give it a role in one step.
+async function handleAdminCreate(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.SUPABASE_SECRET_KEY) {
+    return json({ error: 'Server is not configured' }, 500);
+  }
+  const caller = await requireEditor(request, env);
+  if (!caller || caller.role !== 'super_admin') return json({ error: 'Not allowed' }, 403);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Invalid request' }, 400);
+  }
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 200) : '';
+  const fullName = typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 120) : '';
+  const role = typeof body.role === 'string' ? body.role : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please enter a valid email address' }, 400);
+  if (fullName.length < 2) return json({ error: 'Please enter their full name' }, 400);
+  if (!ADMIN_ROLES.includes(role)) return json({ error: 'Choose a role' }, 400);
+
+  const password = tempPassword();
+  const create = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: secretHeaders(env),
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  const created = await create.json().catch(() => ({}));
+  if (!create.ok || !created.id) {
+    const note = String(created.msg || created.message || '');
+    const exists = created.error_code === 'email_exists' || created.error_code === 'user_already_exists' || /already/i.test(note);
+    return json({ error: exists ? 'That email already has a login. Add its role by SQL instead.' : `Could not create the login. ${note}`.trim() }, 400);
+  }
+
+  const profile = await fetch(`${env.SUPABASE_URL}/rest/v1/admin_profiles`, {
+    method: 'POST',
+    headers: { ...secretHeaders(env), prefer: 'return=minimal' },
+    body: JSON.stringify({ user_id: created.id, full_name: fullName, role }),
+  });
+  if (!profile.ok) {
+    await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${created.id}`, { method: 'DELETE', headers: secretHeaders(env) });
+    return json({ error: 'Could not set the role, so nothing was created.' }, 500);
+  }
+  return json({ email, fullName, role, password });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/upload') return handleUpload(request, env);
     if (pathname === '/api/upload-private') return handleUploadPrivate(request, env);
     if (pathname === '/api/order') return handleOrder(request, env);
+    if (pathname === '/api/admin-create') return handleAdminCreate(request, env);
     if (pathname === '/api/download') return handleDownload(request, env);
     if (pathname.startsWith('/files/')) return handleFile(request, env);
     return env.ASSETS.fetch(request);
