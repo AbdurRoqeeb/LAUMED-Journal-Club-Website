@@ -8,6 +8,7 @@ import ContactModule from './ContactModule';
 import FeedbackModule from './FeedbackModule';
 import ResourcesModule from './ResourcesModule';
 import ChangePassword from './ChangePassword';
+import AdminAccounts from './AdminAccounts';
 import { DialogHost } from './dialogs';
 import { Button, Card, PageHeader, inputClass } from './ui';
 
@@ -255,6 +256,8 @@ export default function AdminApp() {
             <BooksModule isSuperAdmin={profile.role === 'super_admin'} />
           ) : current?.id === 'applications' ? (
             <ApplicationsModule canDelete={profile.role === 'super_admin'} />
+          ) : current?.id === 'admins' ? (
+            <AdminAccounts currentUserId={session.user.id} />
           ) : (
             <ComingSoon title={current?.label ?? ''} />
           )}
