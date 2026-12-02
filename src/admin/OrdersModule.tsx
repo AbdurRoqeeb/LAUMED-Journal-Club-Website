@@ -35,6 +35,7 @@ const NEXT: Record<OrderStatus, { to: OrderStatus; label: string; variant: Varia
   ],
   paid: [
     { to: 'fulfilled', label: 'Mark fulfilled', variant: 'primary' },
+    { to: 'pending', label: 'Back to pending', variant: 'secondary' },
     { to: 'refunded', label: 'Refund', variant: 'danger' },
   ],
   fulfilled: [{ to: 'refunded', label: 'Refund', variant: 'danger' }],
@@ -105,6 +106,11 @@ export default function OrdersModule() {
     setError(null);
     const payload: Record<string, unknown> = { status: to };
 
+    if (to === 'pending') {
+      if (o.status === 'paid' && !(await confirmDialog(`Move ${o.order_ref} back to pending? Its payment details will be cleared.`))) return;
+      payload.paid_at = null;
+      payload.payment_reference = null;
+    }
     if (to === 'paid') {
       const ref = await promptDialog(
         `Payment reference for ${o.order_ref} (e.g. transfer ID). Leave blank if none.`,

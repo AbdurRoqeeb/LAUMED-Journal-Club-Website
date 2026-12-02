@@ -215,7 +215,7 @@ async function handleOrder(request, env) {
   if (ip) form.append('remoteip', ip);
   const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
   const verdict = await verify.json().catch(() => ({}));
-  if (!verdict.success) return json({ error: 'Spam check failed. Please try again.' }, 400);
+  if (!verdict.success) { console.log('turnstile failed', JSON.stringify(verdict['error-codes'] || [])); return json({ error: 'Spam check failed. Please try again.' }, 400); }
 
   const { ok, data } = await rpc(env, 'place_order', {
     p_product_id: productId,
