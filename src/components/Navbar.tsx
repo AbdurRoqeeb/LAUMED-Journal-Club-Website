@@ -170,6 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Primary Action Button (Desktop) */}
             <div className="hidden lg:flex items-center gap-3 shrink-0">
+              <a href="/book/" className="px-3 py-2 text-xs font-semibold text-[#fed7aa] border border-[#ea580c]/40 rounded-lg hover:bg-[#1a0c06] whitespace-nowrap">Book the Journal</a>
               <button
                 type="button"
                 onClick={() => handleNav('membership')}
@@ -234,6 +235,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             <div className="pt-3 border-t border-[#2a1309] flex flex-col gap-2">
+              <a href="/book/" className="w-full min-h-[44px] py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#fed7aa] bg-[#1a0c06] border border-[#ea580c]/30 rounded-xl flex items-center justify-center">Book the Journal</a>
               <button
                 type="button"
                 onClick={() => {
