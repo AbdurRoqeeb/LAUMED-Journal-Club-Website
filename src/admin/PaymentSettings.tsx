@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Button, Card, Field, PageHeader, inputClass } from './ui';
+import { clearDraft, loadDraft, saveDraft } from './drafts';
 
 interface Settings {
   bankName: string;
@@ -12,9 +13,13 @@ interface Settings {
 
 const EMPTY: Settings = { bankName: '', accountName: '', accountNumber: '', whatsapp: '', instructions: '' };
 
+const same = (a: Settings, b: Settings) => (Object.keys(EMPTY) as (keyof Settings)[]).every((k) => a[k] === b[k]);
+
 export default function PaymentSettings({ canEdit }: { canEdit: boolean }) {
   const [form, setForm] = useState<Settings>(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState<Settings>(EMPTY);
+  const [restored, setRestored] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -26,13 +31,34 @@ export default function PaymentSettings({ canEdit }: { canEdit: boolean }) {
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) setMsg({ ok: false, text: error.message });
-        else if (data?.value) setForm({ ...EMPTY, ...(data.value as Partial<Settings>) });
+        else {
+          const base: Settings = { ...EMPTY, ...((data?.value ?? {}) as Partial<Settings>) };
+          setSaved(base);
+          const d = canEdit ? loadDraft<Partial<Settings>>('payment') : null;
+          const draft = d ? { ...EMPTY, ...d } : null;
+          if (draft && !same(draft, base)) {
+            setForm(draft);
+            setRestored(true);
+          } else setForm(base);
+        }
         setLoading(false);
       });
   }, []);
 
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm((f) => ({ ...f, [k]: v }));
+const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Keep a draft while the form differs from what is saved; drop it when they match
+  useEffect(() => {
+    if (loading || !canEdit) return;
+    if (same(form, saved)) clearDraft('payment');
+    else saveDraft('payment', form);
+  }, [form, saved, loading, canEdit]);
+
+  const discard = () => {
+    setForm(saved);
+    clearDraft('payment');
+    setRestored(false);
+  };
   const save = async () => {
     const account = form.accountNumber.replace(/\s/g, '');
     const digits = form.whatsapp.replace(/\D/g, '');
@@ -65,6 +91,8 @@ export default function PaymentSettings({ canEdit }: { canEdit: boolean }) {
     setSaving(false);
     if (error) return setMsg({ ok: false, text: error.message });
     setForm(value);
+    setSaved(value);
+    setRestored(false);
     setMsg({ ok: true, text: 'Saved. The booking page now shows these details.' });
   };
 
@@ -83,6 +111,14 @@ export default function PaymentSettings({ canEdit }: { canEdit: boolean }) {
         <p className="text-sm text-cream/70">Loading…</p>
       ) : (
         <Card className="space-y-5">
+          {restored && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <span>Restored your unsaved draft. Nothing is live until you press Save.</span>
+              <Button variant="secondary" onClick={discard}>
+                Discard draft
+              </Button>
+            </div>
+          )}
           <p className="text-xs text-amber-200">
             These details are shown on the public booking page. Buyers are told to put their order code in the
             transfer narration.

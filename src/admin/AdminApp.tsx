@@ -10,6 +10,7 @@ import ResourcesModule from './ResourcesModule';
 import ChangePassword from './ChangePassword';
 import AdminAccounts from './AdminAccounts';
 import { DialogHost } from './dialogs';
+import { clearAllDrafts } from './drafts';
 import { Button, Card, PageHeader, inputClass } from './ui';
 
 type Role = 'super_admin' | 'editor' | 'moderator';
@@ -180,7 +181,7 @@ export default function AdminApp() {
           <a href="/" className="block text-sm text-brand hover:underline">
             ← Back to website
           </a>
-          <Button variant="secondary" onClick={() => supabase.auth.signOut()}>
+          <Button variant="secondary" onClick={() => { clearAllDrafts(); supabase.auth.signOut(); }}>
             Sign out
           </Button>
         </Card>
@@ -232,8 +233,7 @@ export default function AdminApp() {
           View website
         </a>
         <ChangePassword />
-        <Button variant="secondary" className="mt-2" onClick={() => supabase.auth.signOut()}>
-          Sign out
+        <Button variant="secondary" className="mt-2" onClick={() => { clearAllDrafts(); supabase.auth.signOut(); }}>          Sign out
         </Button>
       </aside>
 
