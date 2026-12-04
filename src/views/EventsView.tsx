@@ -162,7 +162,7 @@ export const EventsView: React.FC = () => {
               </h2>
             </div>
             <span className="px-3 py-1 rounded-full bg-[#1e0e06] border border-[#ea580c]/40 text-[11px] font-mono text-[#fed7aa]">
-              Upcoming · Provisional Schedule
+              Upcoming
             </span>
           </div>
 
@@ -236,7 +236,7 @@ export const EventsView: React.FC = () => {
                   {event.date && (<>{/* Countdown to Tentative Date */}
                   <div className="space-y-2">
                     <span className="text-[11px] font-mono uppercase text-[#a89f91] tracking-wider block">
-                      Countdown to Tentative Date ({event.displayDate}{event.isProvisional ? ' — Subject to Confirmation' : ''}):
+                      Countdown to the event ({event.displayDate}{event.isProvisional ? ' — Subject to Confirmation' : ''}):
                     </span>
                     <div className="grid grid-cols-4 max-w-md gap-3 text-center">
                       <div className="p-3 bg-[#080402] border border-[#ea580c]/30 rounded-xl">
