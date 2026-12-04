@@ -12,7 +12,17 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export default function BooksModule({ isSuperAdmin }: { isSuperAdmin: boolean }) {
-  const [tab, setTab] = useState<Tab>('orders');
+  const [tab, setTabState] = useState<Tab>(() => {
+    try {
+      const saved = localStorage.getItem('laumed-books-tab');
+      if (saved === 'orders' || saved === 'products' || saved === 'payment') return saved;
+    } catch { /* storage can be unavailable */ }
+    return 'orders';
+  });
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    try { localStorage.setItem('laumed-books-tab', t); } catch { /* remembering is a convenience only */ }
+  };
 
   return (
     <div>
