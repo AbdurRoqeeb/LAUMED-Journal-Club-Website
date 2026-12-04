@@ -801,13 +801,13 @@ export const CLUB_EVENTS: ClubEvent[] = [
     theme: "Anticipate! — Presented by LAUMED Journal Club",
     status: "upcoming",
     isProvisional: true,
-    date: "2026-12-12T09:00:00",
-    displayDate: "12 December 2026 (Tentative — Subject to Confirmation)",
+    date: "2026-12-14T09:00:00",
+    displayDate: "14 December 2026",
     time: "To be announced",
     venue: "To be announced",
     flyerUrl: "/assets/aistudio/photo_2026-11-13_00-03-24_6fae618f.jpg",
     description:
-      "Presented by LAUMED Journal Club, the Joint Journal Club Conference (JJCC) is tentatively scheduled for 12 December 2026. This date is provisional and subject to confirmation; official venue, schedule, and registration announcements will follow.",
+      "Presented by LAUMED Journal Club, the Joint Journal Club Conference (JJCC) is scheduled for 14 December 2026; official venue, schedule, and registration announcements will follow.",
     registrationOpen: false
   },
   {
