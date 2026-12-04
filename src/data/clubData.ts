@@ -800,7 +800,7 @@ export const CLUB_EVENTS: ClubEvent[] = [
     subtitle: "Event Announcement · Presented by LAUMED Journal Club",
     theme: "Anticipate! — Presented by LAUMED Journal Club",
     status: "upcoming",
-    isProvisional: true,
+    isProvisional: false,
     date: "2026-12-14T09:00:00",
     displayDate: "14 December 2026",
     time: "To be announced",
