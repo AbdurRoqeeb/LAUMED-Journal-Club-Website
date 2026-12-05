@@ -32,12 +32,12 @@ export default function ProductFile({ productId }: { productId: string }) {
   const upload = async (file: File | undefined) => {
     if (!file) return setMsg({ ok: false, text: 'The phone did not hand over a file. Save the PDF into Downloads on the phone, then choose it from there (not from WhatsApp or Drive).' });
     setMsg(null);
-    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+    if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
       return setMsg({ ok: false, text: 'Please choose a PDF file.' });
     }
     if (file.size > 40 * 1024 * 1024) return setMsg({ ok: false, text: 'That file is over 40 MB.' });
 
-    setBusy(true);
+    setBusy(true); setMsg({ ok: true, text: 'Uploading ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)…' });
     try {
       const { data: s } = await supabase.auth.getSession();
       const token = s.session?.access_token;
@@ -74,7 +74,7 @@ export default function ProductFile({ productId }: { productId: string }) {
         ref={input}
         type="file"
         accept=".pdf,application/pdf"
-        className="hidden"
+        className="sr-only"
         onChange={(e) => upload(e.target.files?.[0])}
       />
       <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
