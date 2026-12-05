@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArchiveJournalIssue, ISSUES, JOURNAL_INFO } from '../data/clubData';
+import { ArchiveJournalIssue, JOURNAL_INFO } from '../data/clubData';
+import { useIssues } from '../lib/issues';
 import { Publication } from '../types';
 import { LazyImage } from '../components/LazyImage';
 import { RevealBlock } from '../components/RevealBlock';
@@ -39,7 +40,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
   );
   const accordionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const sortedIssues = [...ISSUES].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const allIssues = useIssues();
+  const sortedIssues = [...allIssues].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
   useEffect(() => {
     if (!viewerIssue) return;
@@ -195,6 +197,58 @@ export const JournalView: React.FC<JournalViewProps> = ({
             <div className="space-y-6">
               {sortedIssues.map((issue, index) => {
                 const isLatest = index === 0;
+                if (issue.isPaid) {
+                  return (
+                    <RevealBlock key={issue.id}>
+                      <article className="rounded-2xl bg-[#1E0C08] border border-[#ea580c]/35 hover:border-[#f97316]/70 transition-colors duration-200 p-5 sm:p-7 shadow-xl">
+                        <div className="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
+                          {issue.cover && (
+                            <div className="w-full max-w-[210px] mx-auto md:mx-0 md:w-52 shrink-0">
+                              <LazyImage
+                                src={issue.cover}
+                                width={520}
+                                height={735}
+                                alt={`Cover of ${issue.title}, Volume ${issue.volume}, Number ${issue.number}`}
+                                aspectRatioClassName="aspect-[520/735]"
+                                wrapperClassName="rounded-xl border border-[#ea580c]/35 bg-[#140a05] shadow-lg"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 w-full space-y-4">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {isLatest && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#c2410c] text-white text-[11px] font-mono font-bold uppercase tracking-wider">
+                                  Latest
+                                </span>
+                              )}
+                              <span className="text-xs font-mono font-semibold text-[#fed7aa]">
+                                Volume {issue.volume}, Number {issue.number}
+                                {issue.date ? ` · ${issue.date}` : ''}
+                              </span>
+                            </div>
+                            <h4 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">{issue.title}</h4>
+                            {issue.tagline && (
+                              <p className="text-sm font-serif italic text-[#fed7aa]">&ldquo;{issue.tagline}&rdquo;</p>
+                            )}
+                            <p className="text-xs text-[#d6cebe] leading-relaxed">
+                              Available as an eCopy. Pay by bank transfer, then download your copy once your payment is confirmed.
+                            </p>
+                            <div className="pt-3 border-t border-[#ea580c]/20">
+                              <a
+                                href="/book/"
+                                className="w-full min-[600px]:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#ea580c] to-[#c2410c] hover:from-[#f97316] hover:to-[#ea580c] text-white font-semibold text-sm shadow-lg shadow-[#ea580c]/25 transition-[transform,opacity] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fed7aa]"
+                              >
+                                <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Buy journal</span>
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    </RevealBlock>
+                  );
+                }
                 return (
                   <RevealBlock key={issue.id}>
                     <article
@@ -242,6 +296,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                                 type="button"
                                 onClick={() => onOpenIssueAbstracts?.(issue.id)}
                                 aria-label={`View article abstracts for ${issue.title} (${issue.date})`}
+                                disabled={issue.pdfArticles.length === 0}
                                 className="min-h-[44px] group/title text-left inline-flex items-center gap-2 text-2xl sm:text-3xl font-serif font-bold text-white hover:text-[#f97316] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fed7aa] rounded"
                               >
                                 <span className="underline decoration-[#ea580c]/60 underline-offset-4 group-hover/title:decoration-[#f97316]">

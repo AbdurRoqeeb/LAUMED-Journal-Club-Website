@@ -8,6 +8,7 @@ import ContactModule from './ContactModule';
 import FeedbackModule from './FeedbackModule';
 import ResourcesModule from './ResourcesModule';
 import ChangePassword from './ChangePassword';
+import IssuesModule from './IssuesModule';
 import AdminAccounts from './AdminAccounts';
 import { DialogHost } from './dialogs';
 import { clearAllDrafts } from './drafts';
@@ -256,6 +257,8 @@ export default function AdminApp() {
             <BooksModule isSuperAdmin={profile.role === 'super_admin'} />
           ) : current?.id === 'applications' ? (
             <ApplicationsModule canDelete={profile.role === 'super_admin'} />
+          ) : current?.id === 'issues' ? (
+            <IssuesModule />
           ) : current?.id === 'admins' ? (
             <AdminAccounts currentUserId={session.user.id} />
           ) : (

@@ -84,6 +84,7 @@ export interface ArchiveJournalIssue {
   }[];
   pdfArticles: ArchiveIssueArticleAbstract[];
   nonEditorialContents?: ArchiveIssueNonEditorialItem[];
+  isPaid?: boolean;
 }
 
 export interface ClubEvent {
