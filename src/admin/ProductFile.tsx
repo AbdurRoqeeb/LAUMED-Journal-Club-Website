@@ -30,7 +30,7 @@ export default function ProductFile({ productId }: { productId: string }) {
   }, [load]);
 
   const upload = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file) return setMsg({ ok: false, text: 'The phone did not hand over a file. Save the PDF into Downloads on the phone, then choose it from there (not from WhatsApp or Drive).' });
     setMsg(null);
     if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
       return setMsg({ ok: false, text: 'Please choose a PDF file.' });
@@ -73,7 +73,7 @@ export default function ProductFile({ productId }: { productId: string }) {
       <input
         ref={input}
         type="file"
-        accept="application/pdf"
+        accept=".pdf,application/pdf"
         className="hidden"
         onChange={(e) => upload(e.target.files?.[0])}
       />
