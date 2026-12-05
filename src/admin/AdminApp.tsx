@@ -140,7 +140,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession((prev) => (prev && s && prev.user.id === s.user.id ? prev : s)));
     return () => sub.subscription.unsubscribe();
   }, []);
 
