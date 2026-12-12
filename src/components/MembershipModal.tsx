@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { FormsPaused } from './FormsPaused';
+import { MembershipForm } from './MembershipForm';
 
 interface MembershipModalProps {
   isOpen: boolean;
@@ -49,7 +49,7 @@ export const MembershipModal: React.FC<MembershipModalProps> = ({ isOpen, onClos
             <X className="w-5 h-5" />
           </button>
         </div>
-        <FormsPaused topic="membership" />
+        <MembershipForm />
       </div>
     </div>
   );

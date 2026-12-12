@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Badge, Button, Card, PageHeader, inputClass } from './ui';
 import { confirmDialog, notify } from './dialogs';
+import MembershipSwitch from './MembershipSwitch';
 
 type AppStatus = 'pending' | 'approved' | 'rejected';
 type Filter = AppStatus | 'all';
@@ -180,6 +181,8 @@ export default function ApplicationsModule({ canDelete }: { canDelete: boolean }
           </Button>
         }
       />
+
+      {canDelete && <MembershipSwitch />}
 
       <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
         This list holds personal data (matric numbers, phone numbers, emails). Share exports only
