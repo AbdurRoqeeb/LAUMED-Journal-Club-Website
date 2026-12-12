@@ -108,8 +108,8 @@ export const JournalView: React.FC<JournalViewProps> = ({
           </p>
 
           <p className="text-xs sm:text-sm text-[#fed7aa] bg-[#140a05]/80 border border-[#ea580c]/30 rounded-xl px-4 py-3 leading-relaxed">
-            First launched in <strong className="text-white">2020</strong> as{' '}
-            <span className="italic">LAUMED, Journal of the Ladoke Akintola University Medical Students&apos; Association</span>,{' '}
+            First launched in <strong className="text-white">2019</strong> as{' '}
+            <span className="italic">LAUMED, Ladoke Akintola University Medical Journal</span> (first edition: <span className="italic">The Girl Child</span>),{' '}
             <strong className="text-white">LAUMED Journal</strong> publishes annual themed editions. Read our{' '}
             <a
               href="#issues"

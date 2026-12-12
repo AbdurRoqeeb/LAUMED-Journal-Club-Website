@@ -178,7 +178,7 @@ export const CLUB_INFO = {
     { label: "Sessions Held", value: "[To be updated]", description: "Biweekly critical deliberations" },
     { label: "Members", value: "[To be updated]", description: "LAUTECH medical students" },
     { label: "Weekly Articles", value: "22+", description: "Published every Thursday on Medium" },
-    { label: "Annual Journal", value: "Annual", description: "LAUMED Journal (first launched in 2020)" }
+    { label: "Annual Journal", value: "Annual", description: "LAUMED Journal (first launched in 2019)" }
   ]
 };
 
@@ -589,11 +589,11 @@ export const JOURNAL_SESSIONS: JournalSession[] = [
    ========================================================================= */
 export const JOURNAL_INFO = {
   name: "LAUMED Journal",
-  subtitle: "Official Annual Journal of LAUMED Journal Club · First launched in 2020",
+  subtitle: "Official Annual Journal of LAUMED Journal Club · First launched in 2019",
   issn: "ISSN: 2705-3709 (Print / 2020 Archive)",
   frequency: "Annual publication",
   description:
-    "LAUMED Journal is the official annual peer-reviewed journal of LAUMED Journal Club at the College of Health Sciences, LAUTECH, Ogbomoso. First launched in 2020 as LAUMED (Journal of the Ladoke Akintola University Medical Students' Association), the annual publication provides a platform for members to contribute to academic writing, collaborative research, literature reviews, creative work and the dissemination of knowledge.",
+    "LAUMED Journal is the official annual peer-reviewed journal of LAUMED Journal Club at the College of Health Sciences, LAUTECH, Ogbomoso. First launched in 2019 as LAUMED (Ladoke Akintola University Medical Journal), with its first edition, The Girl Child, the annual publication provides a platform for members to contribute to academic writing, collaborative research, literature reviews, creative work and the dissemination of knowledge.",
   aimsAndScope: [
     "Medical review articles and original research authored collaboratively by medical students and faculty.",
     "Literature reviews, critical appraisal of clinical evidence and public health commentary.",
@@ -1335,7 +1335,7 @@ export const ISSUES: ArchiveJournalIssue[] = [
   },
   {
     id: "laumed-vol1-no2-dec2020",
-    journal: "LAUMED, Journal of the Ladoke Akintola University Medical Students' Association",
+    journal: "LAUMED, Ladoke Akintola University Medical Journal",
     title: "Health & Lifestyle",
     volume: 1,
     number: 2,
