@@ -1,4 +1,5 @@
 import { handleMembership } from './membership.js';
+import { handleSendDownload } from './email.js';;
 
 // Handles image/PDF uploads from the admin panel and serves public files from R2.
 // Everything else (the website itself) is served directly from static assets.
@@ -375,6 +376,7 @@ export default {
     if (pathname === '/api/upload-private') return handleUploadPrivate(request, env);
     if (pathname === '/api/order') return handleOrder(request, env);
     if (pathname === '/api/membership') return handleMembership(request, env, { json, rpc, checkEmail });
+    if (pathname === '/api/send-download') return handleSendDownload(request, env, { json, requireEditor, secretHeaders });
     if (pathname === '/api/admin-create') return handleAdminCreate(request, env);
     if (pathname === '/api/download') return handleDownload(request, env);
     if (pathname.startsWith('/files/')) return handleFile(request, env);

@@ -51,6 +51,53 @@ const naira = (kobo: number) =>
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-NG', { dateStyle: 'medium' });
 
+// The last order is remembered on this device only, so a buyer who leaves the page can come
+// back for the order code and payment details. The email is deliberately not stored.
+interface Saved {
+  orderRef: string;
+  name: string;
+  productName: string;
+  format: 'printed' | 'digital';
+  priceKobo: number;
+  quantity: number;
+}
+const SAVED_KEY = 'laumed-last-order';
+function readSaved(): Saved | null {
+  try {
+    const raw = window.localStorage.getItem(SAVED_KEY);
+    const v = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
+    if (v && typeof v.orderRef === 'string' && typeof v.productName === 'string' && typeof v.priceKobo === 'number' && typeof v.quantity === 'number') {
+      return v as Saved;
+    }
+  } catch {
+    /* storage can be unavailable */
+  }
+  return null;
+}
+function writeSaved(s: Saved) {
+  try {
+    window.localStorage.setItem(SAVED_KEY, JSON.stringify(s));
+  } catch {
+    /* remembering the order is a convenience only */
+  }
+}
+// The email link opens /book/?ref=LJC-XXXXXXXX so the buyer does not retype the code.
+function refFromUrl(): string {
+  try {
+    const v = (new URLSearchParams(window.location.search).get('ref') ?? '').trim();
+    return /^LJC-[0-9A-Fa-f]{8}$/.test(v) ? v.toUpperCase() : '';
+  } catch {
+    return '';
+  }
+}
+function clearSaved() {
+  try {
+    window.localStorage.removeItem(SAVED_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 const TYPOS: Record<string, string> = {
   'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com',
   'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmaill.com': 'gmail.com',
@@ -180,11 +227,11 @@ function Tracker({ initialRef = '', initialEmail = '' }: { initialRef?: string; 
   }, [code, email]);
 
   return (
-    <section className="initial-card space-y-4 p-6">
+    <section id="check-order" className="initial-card space-y-4 p-6">
       <h2 className="font-serif text-xl font-bold text-white">Check an order</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        <input className={INPUT} placeholder="Order code (LJC-...)" value={code} onChange={(e) => setCode(e.target.value)} />
-        <input className={INPUT} type="email" placeholder="Email you used" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className={INPUT} name="order-code" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Order code (LJC-...)" value={code} onChange={(e) => setCode(e.target.value)} />
+        <input className={INPUT} type="email" autoFocus={!!initialRef && !initialEmail} placeholder="Email you used" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <button onClick={check} disabled={loading} className="btn-flame px-6 py-2.5 text-sm disabled:opacity-60">
         {loading ? 'Checking…' : 'Check status'}
@@ -258,6 +305,43 @@ export default function BookingApp() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(readSaved);
+  const [urlRef] = useState(refFromUrl);
+  const [showForm, setShowForm] = useState(false);
+  // Opened from the download email: show the order check first, not the order form.
+  const fromEmail = !!urlRef && !showForm && !done;
+  const [codeCopied, setCodeCopied] = useState(false);
+
+  useEffect(() => {
+    if (!urlRef) return;
+    const t = window.setTimeout(() => document.getElementById('check-order')?.scrollIntoView({ behavior: 'smooth' }), 600);
+    return () => window.clearTimeout(t);
+  }, [urlRef]);
+  const reopenSaved = () => {
+    if (!saved) return;
+    setDone({
+      orderRef: saved.orderRef,
+      name: saved.name,
+      email: '',
+      quantity: saved.quantity,
+      product: {
+        id: '',
+        name: saved.productName,
+        description: null,
+        format: saved.format,
+        price_kobo: saved.priceKobo,
+        stock: null,
+        available_from: null,
+        available_until: null,
+      },
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const forgetSaved = () => {
+    clearSaved();
+    setSaved(null);
+  };
 
   useEffect(() => {
     if (!publicClient) {
@@ -333,6 +417,16 @@ export default function BookingApp() {
         return;
       }
       setDone({ orderRef: data.orderRef, name: name.trim(), email: em, product, quantity: qty });
+      const mine: Saved = {
+        orderRef: data.orderRef,
+        name: name.trim(),
+        productName: product.name,
+        format: product.format,
+        priceKobo: product.price_kobo,
+        quantity: qty,
+      };
+      writeSaved(mine);
+      setSaved(mine);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
       setError('Network problem. Please check your connection and try again.');
@@ -349,6 +443,17 @@ export default function BookingApp() {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       /* copying is a convenience only */
+    }
+  };
+
+  const copyCode = async () => {
+    if (!done) return;
+    try {
+      await navigator.clipboard.writeText(done.orderRef);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 2000);
+    } catch {
+      /* the code is selectable, so copying by hand still works */
     }
   };
 
@@ -390,13 +495,43 @@ export default function BookingApp() {
           </p>
         </div>
 
-        {done ? (
+        {fromEmail && (
+        <>
+          <Tracker key={urlRef} initialRef={urlRef} initialEmail="" />
+          <button type="button" onClick={() => setShowForm(true)} className="text-sm text-[#fb923c] hover:underline">
+            Place a new order instead
+          </button>
+        </>
+      )}
+
+      {!done && saved && !urlRef && (
+          <section className="initial-card space-y-3 p-6">
+            <div className="font-mono text-xs uppercase tracking-wider text-[#fb923c]">Your last order on this device</div>
+            <div className="font-mono text-xl font-bold text-[#ea580c]">{saved.orderRef}</div>
+            <div className="text-sm text-white">
+              {saved.productName} · {naira(saved.priceKobo * saved.quantity)}
+            </div>
+            <p className="text-xs text-[#a89f91]">
+              Already paid? Use Check an order below with this code and your email.
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="button" onClick={reopenSaved} className="btn-flame px-5 py-2 text-sm">
+                View code and payment details
+              </button>
+              <button type="button" onClick={forgetSaved} className="text-sm text-[#fb923c] hover:underline">
+                Remove from this device
+              </button>
+            </div>
+          </section>
+        )}
+
+        {fromEmail ? null : done ? (
           <section className="initial-card space-y-5 p-6">
             <div className="space-y-1">
               <h2 className="font-serif text-2xl font-bold text-white">Order received, {done.name.split(' ')[0]}!</h2>
-              <p className="text-sm text-[#d6cebe]">Your order code. Keep it, you need it to check your order.</p>
+              <p className="text-sm text-[#d6cebe]">Your order code. Keep it, you need it to check your order. Tap the code to copy it.{codeCopied ? ' Copied!' : ''}</p>
             </div>
-            <div className="rounded-xl border border-[#ea580c]/40 bg-[#140a05] p-4 text-center font-mono text-2xl font-bold tracking-wider text-[#ea580c]">
+            <div role="button" tabIndex={0} title="Tap to copy" onClick={copyCode} onKeyDown={(e) => e.key === 'Enter' && copyCode()} className="cursor-pointer select-all rounded-xl border border-[#ea580c]/40 bg-[#140a05] p-4 text-center font-mono text-2xl font-bold tracking-wider text-[#ea580c]">
               {done.orderRef}
             </div>
             <div className="space-y-1 text-sm">
@@ -556,7 +691,7 @@ export default function BookingApp() {
           </section>
         )}
 
-        <Tracker key={done?.orderRef ?? 'none'} initialRef={done?.orderRef ?? ''} initialEmail={done?.email ?? ''} />
+        {!fromEmail && <Tracker key={urlRef || done?.orderRef || 'none'} initialRef={urlRef || done?.orderRef || ''} initialEmail={urlRef ? '' : (done?.email ?? '')} />}
       </main>
     </div>
   );

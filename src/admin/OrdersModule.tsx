@@ -20,13 +20,14 @@ interface Order {
   amount_kobo: number;
   status: OrderStatus;
   payment_reference: string | null;
-  paid_at: string | null;
+   paid_at: string | null;
+  download_emailed_at: string | null;
   created_at: string;
   products: { name: string } | null;
 }
 
 const COLUMNS =
-  'id, order_ref, buyer_name, email, phone, quantity, delivery_method, delivery_address, amount_kobo, status, payment_reference, paid_at, created_at, products(name)';
+  'id, order_ref, buyer_name, email, phone, quantity, delivery_method, delivery_address, amount_kobo, status, payment_reference, paid_at, download_emailed_at, created_at, products(name)';
 
 const NEXT: Record<OrderStatus, { to: OrderStatus; label: string; variant: Variant }[]> = {
   pending: [
@@ -102,6 +103,32 @@ export default function OrdersModule() {
     );
   }, [orders, filter, query]);
 
+    const sendDownloadEmail = async (orderId: string, force = false) => {
+    const { data: sess } = await supabase.auth.getSession();
+    const token = sess.session?.access_token;
+    if (!token) return notify('Please sign in again.', 'error');
+    try {
+      const res = await fetch('/api/send-download', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ orderId, force }),
+      });
+      const d = (await res.json().catch(() => ({}))) as { sent?: boolean; reason?: string };
+      if (d.sent) notify('Download email sent to the buyer.');
+      else if (d.reason === 'already-sent') notify('The download email was already sent for this order.');
+      else if (d.reason === 'not-configured') notify('Email is not set up yet. Tell the buyer to use Check an order on the booking page.', 'error');
+      else notify('The email could not be sent. The buyer can still download from the booking page.', 'error');
+    } catch {
+      notify('The email could not be sent. The buyer can still download from the booking page.', 'error');
+    }
+  };
+
+  const emailAgain = async (o: Order) => {
+    if (o.download_emailed_at && !(await confirmDialog(`Send the download email to ${o.email} again?`))) return;
+    await sendDownloadEmail(o.id, true);
+    load();
+  };
+
   const change = async (o: Order, to: OrderStatus) => {
     setError(null);
     const payload: Record<string, unknown> = { status: to };
@@ -130,7 +157,8 @@ export default function OrdersModule() {
     const { error: err } = await supabase.from('orders').update(payload).eq('id', o.id);
     if (err) setError(err.message);
     else {
-      notify(`Order ${o.order_ref} marked ${to}.`);
+            notify(`Order ${o.order_ref} marked ${to}.`);
+      if (to === 'paid' && o.delivery_method === 'digital') await sendDownloadEmail(o.id);
       load();
     }
   };
@@ -273,12 +301,17 @@ export default function OrdersModule() {
                   <p className="mt-1 text-xs text-cream/50">
                     Ordered {formatDateTime(o.created_at)}
                     {o.paid_at ? ` · Paid ${formatDateTime(o.paid_at)}` : ''}
-                    {o.payment_reference ? ` · Ref: ${o.payment_reference}` : ''}
+                                        {o.payment_reference ? ` · Ref: ${o.payment_reference}` : ''}
+                    {o.download_emailed_at ? ` · Emailed ${formatDateTime(o.download_emailed_at)}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {NEXT[o.status].map((a) => (
-                    <Button key={a.to} variant={a.variant} onClick={() => change(o, a.to)}>
+                                    {o.delivery_method === 'digital' && (o.status === 'paid' || o.status === 'fulfilled') && (
+                    <Button variant="secondary" onClick={() => emailAgain(o)}>
+                      {o.download_emailed_at ? 'Resend email' : 'Send download email'}
+                    </Button>
+                  )}
+                  {NEXT[o.status].map((a) => (                    <Button key={a.to} variant={a.variant} onClick={() => change(o, a.to)}>
                       {a.label}
                     </Button>
                   ))}
