@@ -41,7 +41,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
   const accordionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const allIssues = useIssues();
-  const sortedIssues = [...allIssues].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    const sortedIssues = [...allIssues].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const latestIssue = sortedIssues[0];
+  const latestLine = latestIssue
+    ? [latestIssue.volume ? `Volume ${latestIssue.volume}, Number ${latestIssue.number}` : '', latestIssue.date]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   useEffect(() => {
     if (!viewerIssue) return;
@@ -110,14 +116,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
           <p className="text-xs sm:text-sm text-[#fed7aa] bg-[#140a05]/80 border border-[#ea580c]/30 rounded-xl px-4 py-3 leading-relaxed">
             First launched in <strong className="text-white">2019</strong> as{' '}
             <span className="italic">LAUMED, Ladoke Akintola University Medical Journal</span> (first edition: <span className="italic">The Girl Child</span>),{' '}
-            <strong className="text-white">LAUMED Journal</strong> publishes annual themed editions. Read our{' '}
+            <strong className="text-white">LAUMED Journal</strong> publishes annual themed editions. Read our latest edition,{' '}
             <a
               href="#issues"
               className="underline decoration-[#ea580c] underline-offset-4 text-white hover:text-[#fed7aa] font-semibold"
             >
-              February 2025 edition themed Medificial Intelligence
+              {latestIssue ? latestIssue.title : 'LAUMED Journal'}
             </a>{' '}
-            alongside earlier editions in the archive below — <strong className="text-white">the next edition is coming soon</strong>.
+            alongside earlier editions in the archive below.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
@@ -150,23 +156,21 @@ export const JournalView: React.FC<JournalViewProps> = ({
             <div className="border-b border-[#ea580c]/20 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-[#fb923c] font-semibold">
-                  Latest Edition · 2025 Theme: Medificial Intelligence
+                  Latest Edition
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1">
-                  Volume {JOURNAL_INFO.currentIssue.volume}, Number {JOURNAL_INFO.currentIssue.issue}
+                  {latestIssue?.title}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#fed7aa] font-serif italic mt-0.5">
-                  &ldquo;{JOURNAL_INFO.currentIssue.title}&rdquo;
+                  {latestIssue?.tagline ? <>&ldquo;{latestIssue.tagline}&rdquo;</> : null}
                 </p>
               </div>
               <span className="font-mono text-xs text-[#b5a89c]">
-                Published {JOURNAL_INFO.currentIssue.publicationDate} · Next edition coming soon
+                {latestLine}
               </span>
             </div>
 
-            <div className="p-4 bg-[#140a05] rounded-xl border border-[#ea580c]/20 text-xs sm:text-sm text-[#d6cebe] leading-relaxed">
-              <strong className="text-white">Editorial Note:</strong> {JOURNAL_INFO.currentIssue.editorialNote}
-            </div>
+            
           </section>
 
           {/* 2B. Issues Section (Downloadable Archive Editions) */}
@@ -408,23 +412,6 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 );
               })}
 
-              {/* Upcoming edition announcement slot */}
-              <div className="rounded-2xl bg-[#140a05] border border-dashed border-[#ea580c]/30 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#fed7aa]">
-                    Upcoming Edition
-                  </span>
-                  <p className="text-base font-serif font-semibold text-white">
-                    LAUMED Journal — Next Edition Coming Soon
-                  </p>
-                  <p className="text-xs text-[#d6cebe]">
-                    Volume 2, Number 1 (February 2025), themed Medificial Intelligence: Revolutionizing Healthcare with Technology, is the latest published edition. The next annual edition of LAUMED Journal is in preparation and will appear here as a downloadable PDF.
-                  </p>
-                </div>
-                <span className="text-xs font-mono text-[#fed7aa] shrink-0">
-                  Coming soon
-                </span>
-              </div>
             </div>
           </section>
 

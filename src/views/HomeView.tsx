@@ -2,6 +2,7 @@ import React from 'react';
 import { PageId } from '../components/Navbar';
 import { CLUB_INFO, JOURNAL_SESSIONS, JOURNAL_INFO, JournalSession } from '../data/clubData';
 import { useEvents } from '../lib/events';
+import { useIssues } from '../lib/issues';
 import {
   ArrowRight,
   BookOpen,
@@ -31,7 +32,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
     events.find(e => e.status === 'upcoming') ||
     events.find(e => e.isFlagship) ||
     events[0];
-  const recentSessions = JOURNAL_SESSIONS.slice(0, 3);
+    const recentSessions = JOURNAL_SESSIONS.slice(0, 3);
+  const allIssues = useIssues();
+  const latestIssue = [...allIssues].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
+  const latestLine = latestIssue
+    ? [latestIssue.volume ? `Vol. ${latestIssue.volume}, No. ${latestIssue.number}` : '', latestIssue.date]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   const whatWeDoCards = [
     {
@@ -361,17 +369,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   L
                 </div>
                 <div className="space-y-1">
-                  <div className="text-xs font-mono uppercase text-[#ea580c] font-bold">Latest Edition · 2025 Theme</div>
+                  <div className="text-xs font-mono uppercase text-[#ea580c] font-bold">Latest Edition</div>
                   <div className="text-sm font-serif font-bold text-white">LAUMED Journal</div>
                   <div className="text-xs text-[#fed7aa] font-mono">
-                    Vol. {JOURNAL_INFO.currentIssue.volume}, No. {JOURNAL_INFO.currentIssue.issue} ({JOURNAL_INFO.currentIssue.publicationDate})
+                    {latestLine}
                   </div>
                 </div>
                 <div className="text-[11px] text-[#f5ebe0] italic font-serif">
-                  Theme: &ldquo;Medificial Intelligence: Revolutionizing Healthcare with Technology&rdquo;
-                </div>
+                  {latestIssue ? <>&ldquo;{latestIssue.title}&rdquo;</> : null}                </div>
                 <div className="pt-2 border-t border-[#ea580c]/20 text-[11px] font-mono text-[#fed7aa]">
-                  Next edition coming soon · 2020 edition in archive
+                  Earlier editions are in the archive
                 </div>
               </div>
             </div>
