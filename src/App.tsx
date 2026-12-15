@@ -47,15 +47,43 @@ const VALID_PAGES: PageId[] = [
   'contact'
 ];
 
+const ROUTE_PATHS: Record<PageId, string> = {
+  home: '/',
+  'journal-club': '/journal-club',
+  journal: '/journal',
+  'journal-issue-abstracts': '/journal-abstracts',
+  events: '/events',
+  membership: '/membership',
+  about: '/about',
+  resources: '/resources',
+  contact: '/contact'
+};
+
+const pathFor = (page: PageId, issueId: string) =>
+  page === 'journal-issue-abstracts' && issueId
+    ? `${ROUTE_PATHS[page]}?issue=${encodeURIComponent(issueId)}`
+    : ROUTE_PATHS[page];
+
+const readLocation = (): { page: PageId; issueId?: string } | null => {
+  if (typeof window === 'undefined') return null;
+  const clean = window.location.pathname.replace(/\/+$/, '') || '/';
+  const page = VALID_PAGES.find((p) => ROUTE_PATHS[p] === clean);
+  if (!page) return null;
+  const issueId = new URLSearchParams(window.location.search).get('issue') || undefined;
+  return { page, issueId };
+};
+
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageId>(() => {
+        const fromUrl = readLocation();
+    if (fromUrl) return fromUrl.page;
     if (typeof window !== 'undefined' && window.history.state?.page) {
       const statePage = window.history.state.page as PageId;
       if (VALID_PAGES.includes(statePage)) return statePage;
     }
     return 'home';
   });
-  const [selectedIssueId, setSelectedIssueId] = useState<string>(ISSUES[0]?.id ?? '');
+  const [selectedIssueId, setSelectedIssueId] = useState<string>(() => readLocation()?.issueId ?? ISSUES[0]?.id ?? '');
   const [selectedSession, setSelectedSession] = useState<JournalSession | null>(null);
   const [selectedPublication, setSelectedPublication] = useState<Publication | null>(null);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -104,6 +132,11 @@ export default function App() {
   // Seed initial history state without overwriting hash
   useEffect(() => {
     if (typeof window === 'undefined') return;
+        window.history.replaceState(
+      { page: currentPage, issueId: selectedIssueId },
+      '',
+      `${pathFor(currentPage, selectedIssueId)}${window.location.hash}`
+    );
     if (!window.history.state?.page) {
       window.history.replaceState(
         { page: currentPage, issueId: selectedIssueId },
@@ -162,10 +195,7 @@ export default function App() {
       }
 
       const targetHash = options?.hash ?? '';
-      const targetUrl = targetHash
-        ? `${window.location.pathname}${window.location.search}${targetHash}`
-        : `${window.location.pathname}${window.location.search}`;
-
+      const targetUrl = `${pathFor(nextPage, nextIssueId)}${targetHash}`;
       if (typeof window !== 'undefined' && window.history?.pushState) {
         window.history.pushState({ page: nextPage, issueId: nextIssueId }, '', targetUrl);
       }

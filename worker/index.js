@@ -369,6 +369,8 @@ async function handleAdminCreate(request, env) {
   return json({ email, fullName, role, password, existing: reused });
 }
 
+const PAGE_PATHS = ['/journal-club', '/journal', '/journal-abstracts', '/events', '/membership', '/about', '/resources', '/contact'];
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -380,6 +382,11 @@ export default {
     if (pathname === '/api/admin-create') return handleAdminCreate(request, env);
     if (pathname === '/api/download') return handleDownload(request, env);
     if (pathname.startsWith('/files/')) return handleFile(request, env);
+        if (PAGE_PATHS.includes(pathname.replace(/\/+$/, ''))) {
+      const url = new URL(request.url);
+      url.pathname = '/';
+      return env.ASSETS.fetch(new Request(url, request));
+    }
     return env.ASSETS.fetch(request);
   },
 };
